@@ -1,0 +1,32 @@
+#!/bin/sh
+# deckhand-notify: forwards Claude Code / Codex events to the Deckhand menu-bar app.
+# Only ever talks to 127.0.0.1. Prints nothing and always exits 0, so it can never block or
+# change an agent's behaviour (Claude reads hook stdout; this script writes none).
+#
+#   Claude Code hook:  deckhand-notify claude                  (event JSON on stdin)
+#   Codex notify:      deckhand-notify codex [--wrap CMD ARGS...] EVENT_JSON
+#                      With --wrap, the user's previous notify command still runs, with the
+#                      same JSON as its last argument.
+
+agent="${1:-claude}"
+[ $# -gt 0 ] && shift
+dir="$HOME/Library/Application Support/Deckhand"
+header="$dir/hook-header"
+port=$(cat "$dir/port" 2>/dev/null || echo 7799)
+
+if [ "$agent" = "codex" ]; then
+  payload=""
+  for arg in "$@"; do payload="$arg"; done
+  if [ "${1:-}" = "--wrap" ]; then
+    shift
+    [ $# -gt 1 ] && ( "$@" >/dev/null 2>&1 & )
+  fi
+else
+  payload=$(cat)
+fi
+
+[ -r "$header" ] || exit 0
+printf '%s' "$payload" | /usr/bin/curl -s -m 2 -o /dev/null -X POST \
+  -H "Content-Type: application/json" -H @"$header" -H "X-Deckhand-PPID: $PPID" \
+  --data-binary @- "http://127.0.0.1:$port/hooks/$agent" >/dev/null 2>&1
+exit 0

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Deckhand</string>
+    <string name="waiting">Waiting for Deckhand…</string>
+    <string name="waiting_hint">Plug the phone into the Mac running Deckhand and allow USB debugging. Long-press the top-left corner at any time to change the address.</string>
+    <string name="change_address">Change address</string>
+    <string name="address_title">Deck address</string>
+    <string name="address_help">USB: http://localhost:7799/?home=phone (Deckhand forwards it). Wi-Fi: the address shown in Deckhand\'s menu.</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="use_usb">Use USB</string>
+    <string name="bad_address">Enter an http:// or https:// address.</string>
+</resources>

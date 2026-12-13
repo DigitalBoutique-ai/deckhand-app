@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Draw under the camera cutout; MainActivity pads the deck away from it. -->
+    <style name="Theme.Deckhand" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/deck_bg</item>
+        <item name="android:statusBarColor">@color/deck_bg</item>
+        <item name="android:navigationBarColor">@color/deck_bg</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

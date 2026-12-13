@@ -1,0 +1,216 @@
+#!/usr/bin/python3 -I
+"""deckhand-usage-probe: one account's plan limits, from that account's own login on this Mac.
+
+  deckhand-usage-probe claude <CLAUDE_CONFIG_DIR>
+  deckhand-usage-probe codex  <CODEX_HOME>
+
+Prints one JSON object on stdout and nothing else:
+  {"ok": true, "who": "ti…", "idhash": "<12 hex>", "idkey": "<kind>:id:<12 hex>", "five": {"used_percent": 12, "resets_at": 1797...},
+   "week": {...}, "updated": 1797...}
+  {"ok": false, "state": "signed_out" | "expired" | "error", "error": "<short reason>"}
+
+Zero model tokens. Claude: the same OAuth usage endpoint Claude Code's /usage reads, called with
+the access token Claude Code keeps in the login keychain for that config folder. Codex: the Codex
+app server's account/read and account/rateLimits/read. Tokens stay in memory: they are never
+printed, logged or written anywhere. Only the email's first two letters leave this script (for the
+tile), plus a short hash of it so Deckhand can spot two tiles signed in to the same account.
+"""
+import hashlib, json, os, select, subprocess, sys, time, urllib.request, urllib.error, datetime
+
+CLAUDE = os.path.expanduser("~/.local/bin/claude")
+CODEX = "/opt/homebrew/bin/codex"
+USAGE_URL = "https://api.anthropic.com/api/oauth/usage"
+
+
+def out(o):
+    sys.stdout.write(json.dumps(o))
+    sys.exit(0)
+
+
+def fail(state, why):
+    out({"ok": False, "state": state, "error": why[:120]})
+
+
+def who(email):
+    email = (email or "").strip().lower()
+    if not email:
+        return None, None
+    return email[:2] + "…", hashlib.sha256(email.encode()).hexdigest()[:12]
+
+
+def idkey(kind, ident, email_hash):
+    """Duplicate key: the account id the CLI reports, scoped to its kind. Email only as fallback.
+    A Claude and a Codex login on the same email never share a key."""
+    if ident:
+        return "%s:id:%s" % (kind, hashlib.sha256(ident.encode()).hexdigest()[:12])
+    if email_hash:
+        return "%s:email:%s" % (kind, email_hash)
+    return None
+
+
+def claude_ident(config_dir):
+    """organizationUuid:accountUuid from the folder's .claude.json (only those two fields)."""
+    try:
+        with open(os.path.join(os.path.expanduser(config_dir), ".claude.json")) as f:
+            o = (json.load(f) or {}).get("oauthAccount") or {}
+    except Exception:
+        return None
+    org, acc = o.get("organizationUuid"), o.get("accountUuid")
+    return "%s:%s" % (org, acc) if (org or acc) else None
+
+
+def iso_to_epoch(s):
+    if s is None:
+        return None
+    if isinstance(s, (int, float)):
+        return float(s)
+    try:
+        return datetime.datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def window(w, pct_key, reset_key):
+    if not isinstance(w, dict):
+        return None
+    p = w.get(pct_key)
+    if not isinstance(p, (int, float)) or isinstance(p, bool):
+        return None
+    return {"used_percent": float(p), "resets_at": iso_to_epoch(w.get(reset_key))}
+
+
+# ---------------------------------------------------------------- Claude
+
+def claude_service(config_dir):
+    """Keychain service Claude Code uses for a config folder: a suffix of the folder's hash,
+    except for the default ~/.claude."""
+    d = os.path.realpath(os.path.expanduser(config_dir))
+    if d == os.path.realpath(os.path.expanduser("~/.claude")):
+        return "Claude Code-credentials"
+    return "Claude Code-credentials-" + hashlib.sha256(d.encode()).hexdigest()[:8]
+
+
+def claude(config_dir):
+    env = dict(os.environ, CLAUDE_CONFIG_DIR=os.path.expanduser(config_dir))
+    try:
+        r = subprocess.run([CLAUDE, "auth", "status"], env=env, capture_output=True, text=True, timeout=30)
+        st = json.loads(r.stdout)
+    except Exception as e:
+        fail("error", "auth status: %s" % type(e).__name__)
+    if not st.get("loggedIn"):
+        fail("signed_out", "not logged in")
+    label, idhash = who(st.get("email"))
+    key = idkey("claude", claude_ident(config_dir), idhash)
+    try:
+        r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", claude_service(config_dir), "-w"],
+                           capture_output=True, text=True, timeout=10)
+        cred = json.loads(r.stdout) if r.returncode == 0 else None
+    except Exception:
+        cred = None
+    tok = ((cred or {}).get("claudeAiOauth") or {}).get("accessToken")
+    if not tok:
+        fail("error", "no keychain credentials for this folder")
+    req = urllib.request.Request(USAGE_URL, headers={
+        "Authorization": "Bearer " + tok, "anthropic-beta": "oauth-2025-04-20",
+        "Accept": "application/json", "User-Agent": "Deckhand"})
+    tok = None
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            u = json.loads(resp.read())
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403):
+            # Signed in according to Claude Code, but the token was refused: the login expired.
+            out({"ok": False, "state": "expired", "error": "usage endpoint HTTP %d" % e.code,
+                 "who": label, "idhash": idhash, "idkey": key})
+        fail("error", "usage endpoint HTTP %d" % e.code)
+    except Exception as e:
+        fail("error", "usage endpoint: %s" % type(e).__name__)
+    out({"ok": True, "who": label, "idhash": idhash, "idkey": key,
+         "five": window(u.get("five_hour"), "utilization", "resets_at"),
+         "week": window(u.get("seven_day"), "utilization", "resets_at"),
+         "updated": time.time()})
+
+
+# ---------------------------------------------------------------- Codex
+
+def codex(home):
+    env = dict(os.environ, CODEX_HOME=os.path.expanduser(home))
+    try:
+        p = subprocess.Popen([CODEX, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, env=env, text=True)
+    except Exception as e:
+        fail("error", "codex app-server: %s" % type(e).__name__)
+    def send(o):
+        p.stdin.write(json.dumps(o) + "\n"); p.stdin.flush()
+    got = {}
+    try:
+        send({"id": 1, "method": "initialize", "params": {"clientInfo": {"name": "deckhand", "version": "1"}}})
+        send({"method": "initialized"})
+        send({"id": 2, "method": "account/read", "params": {}})
+        deadline = time.time() + 40   # Deckhand kills the probe at 60 s
+        asked = False
+        while time.time() < deadline:
+            r, _, _ = select.select([p.stdout], [], [], 0.5)
+            if not r:
+                continue
+            line = p.stdout.readline()
+            if not line:
+                break
+            try:
+                m = json.loads(line)
+            except ValueError:
+                continue
+            if m.get("id") in (2, 3):
+                got[m["id"]] = m
+            if 2 in got and not asked:
+                acct = (got[2].get("result") or {}).get("account")
+                if not acct:
+                    break
+                send({"id": 3, "method": "account/rateLimits/read"})
+                asked = True
+            if 3 in got:
+                break
+    finally:
+        p.kill()
+    if 2 not in got:
+        # A slow app server start (cold cache, busy Mac) is not a sign-out.
+        fail("error", "codex app-server didn't answer")
+    acct = ((got.get(2) or {}).get("result") or {}).get("account")
+    if not acct:
+        fail("signed_out", "not logged in")
+    label, idhash = who(acct.get("email") if isinstance(acct, dict) else None)
+    res = (got.get(3) or {}).get("result")
+    if not isinstance(res, dict):
+        err = (got.get(3) or {}).get("error") or {}
+        fail("error", "rateLimits: %s" % (err.get("message") or "no answer")[:80])
+    rl = res.get("rateLimits") or {}
+    def win(w):
+        if not isinstance(w, dict) or not isinstance(w.get("usedPercent"), (int, float)):
+            return None
+        return {"used_percent": float(w["usedPercent"]), "resets_at": w.get("resetsAt"),
+                "minutes": w.get("windowDurationMins")}
+    # Place each window by its length, not by primary/secondary: a plan whose only limit is weekly
+    # reports it as "primary".
+    five = week = None
+    for w in (win(rl.get("primary")), win(rl.get("secondary"))):
+        if not w:
+            continue
+        mins = w.get("minutes") or 0
+        if mins and mins <= 600:
+            five = five or w
+        elif mins >= 1440:
+            week = week or w
+        elif five is None:
+            five = w
+    r2 = (got.get(2) or {}).get("result") or {}
+    ident = ((r2.get("workspaceRouting") or {}).get("chatgptAccountId") or res.get("accountId") or r2.get("userId"))
+    plan = rl.get("planType") or (acct.get("planType") if isinstance(acct, dict) else None) or ""
+    key = idkey("codex", ("%s:%s" % (ident, plan)) if ident else None, idhash)
+    out({"ok": True, "who": label, "idhash": idhash, "idkey": key, "plan": plan or None,
+         "five": five, "week": week, "updated": time.time()})
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in ("claude", "codex"):
+        sys.stderr.write(__doc__); sys.exit(2)
+    (claude if sys.argv[1] == "claude" else codex)(sys.argv[2])

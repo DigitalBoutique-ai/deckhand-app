@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Cleartext is allowed for every host because the deck's address is user-set (localhost over USB,
+  or any RFC 1918 address on Wi-Fi) and IP ranges can't be listed here. The WebView only ever
+  loads that one origin (MainActivity.isDeckUrl); everything else goes to the system browser.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

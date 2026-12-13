@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deckhand</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deckhand">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0b0d10">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="photo"></div><div class="shade"></div></div>
+
+<div id="pair">
+  <div class="sheet glass">
+    <div class="pair-brand">
+      <div class="brand"><span class="wordmark">Deckhand</span><span class="beta">Beta</span></div>
+      <p class="tagline">A touch deck for your Mac.</p>
+    </div>
+    <div class="pair-form">
+      <h2>Pair this device</h2>
+      <p class="note">Enter the PIN shown on your Mac. If there isn't one, open the Deckhand menu on your Mac and click <b>Start pairing</b>.</p>
+      <input id="pin" class="pin" type="tel" maxlength="6" pattern="[0-9]*" inputmode="numeric" autocomplete="off" placeholder="000000" aria-label="6-digit PIN">
+      <label class="field-label" for="devname">Device name</label>
+      <input id="devname" type="text" maxlength="40" autocomplete="off" autocorrect="off" placeholder="Kitchen iPad">
+      <div class="row"><div id="pairbtn" class="btn blue">Pair</div></div>
+      <div id="pairerr" class="err-text" role="alert"></div>
+      <div class="pair-foot"><a class="help" href="https://intlo.com/p/deckhand/help" target="_blank" rel="noopener">Help</a><span>INTLO Labs · Beta 0.9</span></div>
+    </div>
+  </div>
+</div>
+
+<div id="app">
+  <div id="bar"><div id="title">Deckhand</div><div id="dev"></div><div id="conn"></div></div>
+  <div id="grid"></div>
+</div>
+
+<div id="scrim"></div>
+<div id="toast" class="glass"></div>
+<script src="/app.js"></script>
+</body>
+</html>
