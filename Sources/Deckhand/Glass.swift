@@ -2,30 +2,14 @@ import SwiftUI
 import CoreImage
 import CoreImage.CIFilterBuiltins
 
-/// Liquid Glass on macOS 26, materials on macOS 15.
+/// Raised Orion glass panels and buttons (Theme.swift), the same on macOS 15 and 26.
 extension View {
-    @ViewBuilder
     func glassPanel(radius: CGFloat = 18, tint: Color? = nil) -> some View {
-        if #available(macOS 26, *) {
-            if let tint {
-                self.glassEffect(.regular.tint(tint), in: .rect(cornerRadius: radius))
-            } else {
-                self.glassEffect(.regular, in: .rect(cornerRadius: radius))
-            }
-        } else {
-            self.background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(.white.opacity(0.12), lineWidth: 1))
-        }
+        background(RaisedGlass(radius: radius, tint: tint))
     }
 
-    @ViewBuilder
     func glassButtonStyle(prominent: Bool = false) -> some View {
-        if #available(macOS 26, *) {
-            if prominent { self.buttonStyle(.glassProminent) } else { self.buttonStyle(.glass) }
-        } else {
-            if prominent { self.buttonStyle(.borderedProminent) } else { self.buttonStyle(.bordered) }
-        }
+        buttonStyle(OrionButtonStyle(prominent: prominent))
     }
 
     @ViewBuilder
@@ -47,16 +31,13 @@ struct GlassGroup<Content: View>: View {
     }
 }
 
-/// Deckhand brand palette (INTLO Labs). Teal is the brand accent, amber the secondary,
-/// green only ever means connected/online and red means something needs attention.
-/// Never purple, violet, indigo or magenta (scripts/no-purple.sh).
+/// Status colours. Blue is Orion's steel blue, green only ever means connected/online and amber or
+/// red mean something needs attention. Never purple, violet, indigo or magenta (scripts/no-purple.sh).
 enum Palette {
-    static let teal = Color(red: 0.184, green: 0.639, blue: 0.710)   // #2FA3B5 brand accent
-    static let amber = Color(red: 0.847, green: 0.569, blue: 0.227)  // #D8913A secondary
-    static let green = Color(red: 0.204, green: 0.78, blue: 0.349)   // #34C759 connected only
-    static let red = Color(red: 0.878, green: 0.325, blue: 0.239)    // #E0533D needs attention
-    /// Kept for older call sites; the brand accent replaces system blue.
-    static let blue = teal
+    static let blue = Orion.dynamic(dark: 0x5A97CE, light: 0x23578A)
+    static let amber = Orion.dynamic(dark: 0xE9A85A, light: 0x8A5200)
+    static let green = Orion.dynamic(dark: 0x34C759, light: 0x0B6A50)
+    static let red = Orion.dynamic(dark: 0xF0806B, light: 0xAE263C)
 }
 
 /// Product name, version and the links shown in the panel and in Settings.
@@ -85,20 +66,20 @@ struct BetaPill: View {
         Text("BETA")
             .font(.system(size: UIScale.s(8), weight: .bold, design: .rounded))
             .tracking(0.8)
-            .foregroundStyle(Palette.teal)
+            .foregroundStyle(Palette.blue)
             .padding(.horizontal, UIScale.s(5)).padding(.vertical, UIScale.s(1.5))
-            .background(Capsule().fill(Palette.teal.opacity(0.14)))
-            .overlay(Capsule().strokeBorder(Palette.teal.opacity(0.45), lineWidth: 1))
+            .background(Capsule().fill(Palette.blue.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(Palette.blue.opacity(0.45), lineWidth: 1))
             .accessibilityLabel("Beta")
     }
 }
 
-/// The app mark: the deck grid on a teal tile.
+/// The app mark: the deck grid on a blue tile.
 struct AppMark: View {
     var size: CGFloat = UIScale.s(36)
     var body: some View {
         RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-            .fill(LinearGradient(colors: [Palette.teal, Palette.teal.opacity(0.78)],
+            .fill(LinearGradient(colors: [Orion.barTop, Orion.barBottom],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay(Image(systemName: "square.grid.3x3.fill")
                 .font(.system(size: size * 0.5, weight: .semibold))
@@ -106,7 +87,7 @@ struct AppMark: View {
             .overlay(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
                 .strokeBorder(.white.opacity(0.18), lineWidth: 1))
             .frame(width: size, height: size)
-            .shadow(color: Palette.teal.opacity(0.25), radius: 6, y: 2)
+            .shadow(color: Palette.blue.opacity(0.25), radius: 6, y: 2)
             .accessibilityHidden(true)
     }
 }
@@ -130,7 +111,7 @@ struct SectionLabel: View {
         Text(title.uppercased())
             .font(.system(size: UIScale.s(9.5), weight: .semibold))
             .tracking(0.6)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Orion.muted)
     }
 }
 
@@ -169,13 +150,13 @@ extension Font {
 struct PoweredByIntlo: View {
     var body: some View {
         HStack(spacing: UIScale.s(4)) {
-            Text("Powered by").foregroundStyle(.tertiary)
+            Text("Powered by").foregroundStyle(Orion.muted)
             Link(destination: AppInfo.makerURL) {
-                Text("Intlo").fontWeight(.semibold).foregroundStyle(.secondary)
+                Text("Intlo").fontWeight(.semibold).foregroundStyle(Orion.muted)
             }
             .help("intlo.com")
-            Text(verbatim: "·").foregroundStyle(.tertiary)
-            Text(verbatim: "Deckhand \(AppInfo.versionLabel)").foregroundStyle(.tertiary)
+            Text(verbatim: "·").foregroundStyle(Orion.muted)
+            Text(verbatim: "Deckhand \(AppInfo.versionLabel)").foregroundStyle(Orion.muted)
         }
         .font(.dhCaption)
         .frame(maxWidth: .infinity)

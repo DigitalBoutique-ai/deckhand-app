@@ -31,10 +31,11 @@ struct SettingsView: View {
                                 .frame(height: 44)
                             Text(t.rawValue).font(.dhCallout)
                         }
-                        .frame(width: UIScale.s(90), height: UIScale.s(70))
-                        .foregroundStyle(tab == t ? Palette.teal : Color.secondary)
+                        .frame(width: UIScale.s(72), height: UIScale.s(68))
+                        .foregroundStyle(tab == t ? Palette.blue : Orion.muted)
                         .background(RoundedRectangle(cornerRadius: UIScale.s(8), style: .continuous)
-                            .fill(tab == t ? Palette.teal.opacity(0.14) : Color.clear))
+                            .fill(Color.clear))
+                        .background { if tab == t { RaisedGlass(radius: UIScale.s(8), shadow: 5) } }
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -43,6 +44,7 @@ struct SettingsView: View {
             }
             .padding(.vertical, UIScale.s(8))
             .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { ThemeSwitch().padding(.trailing, UIScale.s(10)) }
             Divider()
             Group {
                 switch tab {
@@ -67,7 +69,9 @@ struct SettingsView: View {
         }
         .font(.dhBody)
         .controlSize(.large)
+        .foregroundStyle(Orion.ink, Orion.muted, Orion.muted)
         .frame(width: UIScale.s(520), height: UIScale.s(500))
+        .background(OrionBackground())
     }
 }
 
@@ -92,8 +96,8 @@ struct GeneralSettings: View {
                             BetaPill()
                         }
                         Text(verbatim: "Version \(AppInfo.versionLabel) · \(AppInfo.maker)")
-                            .font(.dhCallout).foregroundStyle(.secondary)
-                        Text(AppInfo.tagline).font(.dhCaption).foregroundStyle(.secondary)
+                            .font(.dhCallout).foregroundStyle(Orion.muted)
+                        Text(AppInfo.tagline).font(.dhCaption).foregroundStyle(Orion.muted)
                     }
                     Spacer(minLength: 0)
                 }
@@ -105,7 +109,7 @@ struct GeneralSettings: View {
                 }
                 .font(.dhCallout)
                 Text("Deckhand is in beta: features may change and some edges are still rough.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             }
             Section(header: Text("Server").font(.dhHeadline)) {
                 HStack {
@@ -119,11 +123,11 @@ struct GeneralSettings: View {
                     .disabled(portText == String(settings.port))
                     Spacer()
                     Text(verbatim: engine.primaryURL ?? "No network address").font(.dhMono)
-                        .foregroundStyle(.secondary).textSelection(.enabled)
+                        .foregroundStyle(Orion.muted).textSelection(.enabled)
                         .lineLimit(1).truncationMode(.middle)
                 }
                 Text("Phones and tablets connect on this port, and so do the agent hooks. If you change it, reinstall the hooks in Settings › Agents.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             }
             Section(header: Text("Startup").font(.dhHeadline)) {
                 Toggle("Launch at login", isOn: $loginEnabled)
@@ -139,7 +143,7 @@ struct GeneralSettings: View {
                 if let loginError { Text(loginError).font(.dhCaption).foregroundStyle(Palette.red) }
             }
             Section(header: Text("Weather").font(.dhHeadline),
-                    footer: Text("Used by weather tiles. Forecasts come from Open-Meteo.").font(.dhCaption).foregroundStyle(.secondary)) {
+                    footer: Text("Used by weather tiles. Forecasts come from Open-Meteo.").font(.dhCaption).foregroundStyle(Orion.muted)) {
                 HStack {
                     TextField("Latitude", text: $lat)
                     TextField("Longitude", text: $lon)
@@ -157,7 +161,7 @@ struct GeneralSettings: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .formStyle(OrionFormStyle())
         .onAppear {
             portText = String(settings.port)
             let w = engine.config.weather
@@ -185,7 +189,7 @@ struct SecuritySettings: View {
                 Toggle("Allow shell actions", isOn: $settings.allowShell)
                     .onChange(of: settings.allowShell) { _, _ in engine.gatesChanged() }
                 Text("Shell buttons and command tiles stay inert while this is off. When it's on, each shell command still asks for approval here on the Mac the first time it runs, and again whenever the command changes.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
                 Button("Forget approved commands (\(settings.approvedShell.count))") { settings.clearApprovals() }
                     .disabled(settings.approvedShell.isEmpty)
             } header: { Text("Shell").font(.dhHeadline) }
@@ -193,14 +197,14 @@ struct SecuritySettings: View {
                 Toggle("Allow agent control", isOn: $settings.allowAgent)
                     .onChange(of: settings.allowAgent) { _, _ in engine.gatesChanged() }
                 Text("Lets your paired phones and tablets send keys to Claude Code and Codex panes in tmux: approve, deny, interrupt, prompts and new sessions. Status stays visible (read-only) while this is off. Deckhand never approves anything by itself.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             } header: { Text("Agents").font(.dhHeadline) }
             Section {
                 Text("Deckhand only accepts connections from your local network (RFC 1918 and local IPv6) and refuses everything else. Every request needs a paired device's token. Remove a device from the menu-bar panel to cut it off.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             } header: { Text("Network").font(.dhHeadline) }
         }
-        .formStyle(.grouped)
+        .formStyle(OrionFormStyle())
     }
 }
 
@@ -220,7 +224,7 @@ struct AgentSettings: View {
                     Text(Proc.which("tmux") ?? "Not installed").font(.dhMonoSmall)
                 }
                 LabeledContent("Sessions") {
-                    Text("\(engine.agents.sessions.count) found").foregroundStyle(.secondary)
+                    Text("\(engine.agents.sessions.count) found").foregroundStyle(Orion.muted)
                 }
             } header: { Text("Agents in tmux").font(.dhHeadline) }
 
@@ -233,7 +237,7 @@ struct AgentSettings: View {
                     if claudeOn { SwiftUI.Button("Remove") { run { try HookInstaller.uninstallClaude() } } }
                 }
                 Text("Adds Notification, Stop, UserPromptSubmit, PreToolUse and PostToolUse hooks next to any you already have. The file is backed up first.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             } header: { Text("Claude Code").font(.dhHeadline) }
 
             Section {
@@ -245,18 +249,18 @@ struct AgentSettings: View {
                     if codexOn { SwiftUI.Button("Remove") { run { try HookInstaller.uninstallCodex() } } }
                 }
                 Text("Sets notify to Deckhand's helper. An existing notify command is wrapped and keeps running. The file is backed up first.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             } header: { Text("Codex").font(.dhHeadline) }
 
-            if let message { Text(message).font(.dhCaption).foregroundStyle(.secondary).textSelection(.enabled) }
+            if let message { Text(message).font(.dhCaption).foregroundStyle(Orion.muted).textSelection(.enabled) }
         }
-        .formStyle(.grouped)
+        .formStyle(OrionFormStyle())
     }
 
     private func status(_ title: String, _ on: Bool, _ file: String) -> some View {
         LabeledContent(title) {
             Label(on ? "Installed" : "Not installed", systemImage: on ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(on ? Palette.green : .secondary)
+                .foregroundStyle(on ? Palette.green : Orion.muted)
         }
         .help(file)
     }
@@ -286,18 +290,18 @@ struct AndroidSettings: View {
                 Toggle("Open the deck on the phone when it's plugged in", isOn: $settings.androidOpenOnPlug)
                     .disabled(!settings.androidUSB)
                 Text(verbatim: "Deckhand runs adb reverse tcp:\(settings.port) tcp:\(settings.port), so the phone opens http://localhost:\(settings.port)/ over the cable, with no Wi-Fi. Turn on USB debugging on the phone first, then pair once with the PIN.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
                 LabeledContent("adb") {
                     Text(adb.adbPath ?? "Not found. Install it with: brew install android-platform-tools")
                         .font(.dhMono).textSelection(.enabled)
-                        .foregroundStyle(adb.adbPath == nil ? Palette.amber : .secondary)
+                        .foregroundStyle(adb.adbPath == nil ? Palette.amber : Orion.muted)
                 }
             } header: { Text("Android (USB)").font(.dhHeadline) }
             Section {
                 if !settings.androidUSB {
-                    Text("Off").foregroundStyle(.secondary)
+                    Text("Off").foregroundStyle(Orion.muted)
                 } else if adb.devices.isEmpty {
-                    Text("No Android phone found. Plug one in with USB debugging turned on.").foregroundStyle(.secondary)
+                    Text("No Android phone found. Plug one in with USB debugging turned on.").foregroundStyle(Orion.muted)
                 } else {
                     ForEach(adb.devices) { d in
                         LabeledContent(d.name) {
@@ -310,9 +314,9 @@ struct AndroidSettings: View {
             } header: { Text("Devices").font(.dhHeadline) }
             Section {
                 Text("Once forwarded, any app on the phone can reach this port on localhost. It still needs a paired token for everything except the page and the PIN-gated pairing request.")
-                    .font(.dhCaption).foregroundStyle(.secondary)
+                    .font(.dhCaption).foregroundStyle(Orion.muted)
             } header: { Text("Security").font(.dhHeadline) }
         }
-        .formStyle(.grouped)
+        .formStyle(OrionFormStyle())
     }
 }

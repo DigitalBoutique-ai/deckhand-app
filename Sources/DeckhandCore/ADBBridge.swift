@@ -81,6 +81,8 @@ public final class ADBBridge: ObservableObject {
     private var busy = false
     /// serial -> port we set up a reverse for on that device.
     private var forwarded: [String: Int] = [:]
+    /// serial -> extra ports (Preferences.androidExtraPorts) we set up a reverse for on that device.
+    private var forwardedExtra: [String: Set<Int>] = [:]
     /// Serials we already opened the deck on since they were plugged in.
     private var opened: Set<String> = []
 
@@ -115,6 +117,7 @@ public final class ADBBridge: ObservableObject {
         let enabled = e.settings.androidUSB
         let port = e.settings.port
         let openOnPlug = e.settings.androidOpenOnPlug
+        let extraPorts = e.settings.androidExtraPorts.filter { $0 != e.settings.port }
         if adbPath == nil || !FileManager.default.isExecutableFile(atPath: adbPath!) { adbPath = Self.findADB() }
         guard let adb = adbPath else {
             forwarded = [:]; opened = []
@@ -122,7 +125,7 @@ public final class ADBBridge: ObservableObject {
             return
         }
         // Turned off with mappings still up: take them down once, then idle.
-        if !enabled && forwarded.isEmpty { publish([], summary: nil); return }
+        if !enabled && forwarded.isEmpty && forwardedExtra.isEmpty { publish([], summary: nil); return }
         busy = true
         Task {
             defer { self.busy = false }
@@ -131,11 +134,15 @@ public final class ADBBridge: ObservableObject {
             let present = Set(devs.filter { $0.state == "device" }.map(\.serial))
             // Forget devices that went away; adb drops their reverses on its own.
             forwarded = forwarded.filter { present.contains($0.key) }
+            forwardedExtra = forwardedExtra.filter { present.contains($0.key) }
             opened = opened.intersection(present)
 
             if !enabled {
                 for (serial, p) in forwarded { _ = await Self.run(adb, ["-s", serial, "reverse", "--remove", "tcp:\(p)"]) }
-                forwarded = [:]
+                for (serial, ps) in forwardedExtra {
+                    for p in ps { _ = await Self.run(adb, ["-s", serial, "reverse", "--remove", "tcp:\(p)"]) }
+                }
+                forwarded = [:]; forwardedExtra = [:]
                 self.publish([], summary: nil)
                 return
             }
@@ -158,6 +165,20 @@ public final class ADBBridge: ObservableObject {
                     ok = r.ok
                     ActionLog.write(device: d.name, ip: "usb", action: "adb:reverse tcp:\(port)", result: r.ok ? "ok" : "fail \(r.err.trimmingCharacters(in: .whitespacesAndNewlines))")
                 }
+                // Extra ports (Preferences.androidExtraPorts): best effort, re-checked each poll like the deck's.
+                // Ports dropped from the setting since we forwarded them: take them down.
+                let wanted = Set(extraPorts)
+                for gone in (forwardedExtra[d.serial] ?? []).subtracting(wanted) {
+                    _ = await Self.run(adb, ["-s", d.serial, "reverse", "--remove", "tcp:\(gone)"])
+                }
+                var mine = (forwardedExtra[d.serial] ?? []).intersection(wanted)
+                for extra in extraPorts {
+                    if ADBParse.hasReverse(listed.out, port: extra) { mine.insert(extra); continue }
+                    let r = await Self.run(adb, ["-s", d.serial, "reverse", "tcp:\(extra)", "tcp:\(extra)"])
+                    if r.ok { mine.insert(extra) }
+                    ActionLog.write(device: d.name, ip: "usb", action: "adb:reverse tcp:\(extra)", result: r.ok ? "ok" : "fail")
+                }
+                forwardedExtra[d.serial] = mine.isEmpty ? nil : mine
                 if ok {
                     forwarded[d.serial] = port
                     if openOnPlug && !opened.contains(d.serial) {
@@ -196,8 +217,9 @@ public final class ADBBridge: ObservableObject {
 
     /// At quit: remove our mappings synchronously (the run loop is about to stop).
     private func removeAllBlocking() {
-        guard let adb = adbPath, !forwarded.isEmpty else { return }
-        for (serial, p) in forwarded {
+        guard let adb = adbPath, !forwarded.isEmpty || !forwardedExtra.isEmpty else { return }
+        let all = forwarded.map { ($0.key, $0.value) } + forwardedExtra.flatMap { e in e.value.map { (e.key, $0) } }
+        for (serial, p) in all {
             let proc = Process()
             proc.executableURL = URL(fileURLWithPath: adb)
             proc.arguments = ["-s", serial, "reverse", "--remove", "tcp:\(p)"]

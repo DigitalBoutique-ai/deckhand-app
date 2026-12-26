@@ -9,6 +9,6 @@ if grep -nE '\bfetch\(|=>|`|\b(let|const|class)\s|Promise|\.includes\(|Object\.a
   echo "ES2015+ construct found above" >&2; exit 1
 fi
 echo "==> CSS: no grid, no custom properties"
-if grep -nE 'display:\s*grid|var\(--|--[a-z-]+:' Resources/client/style.css; then echo "Forbidden CSS above" >&2; exit 1; fi
+if grep -nE 'display:\s*grid|var\(--|--[a-z-]+:' Resources/client/style.css Resources/client/orion.css; then echo "Forbidden CSS above" >&2; exit 1; fi
 scripts/no-purple.sh
 echo "ES5 check passed"

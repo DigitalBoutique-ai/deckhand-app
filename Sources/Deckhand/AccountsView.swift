@@ -23,7 +23,7 @@ struct AccountSettings: View {
                     ForEach(accounts, id: \.id) { a in row(a) }
                     if accounts.isEmpty {
                         Text("No accounts yet. Use Add account below to add a Claude or Codex login.")
-                            .font(.dhCallout).foregroundStyle(.secondary).padding()
+                            .font(.dhCallout).foregroundStyle(Orion.muted).padding()
                     }
                 }
                 .padding(UIScale.s(12))
@@ -34,12 +34,14 @@ struct AccountSettings: View {
                     Button("Claude account") { add("claude") }
                     Button("Codex account") { add("codex") }
                 }
+                .menuStyle(.button)
                 .fixedSize()
-                if let note { Text(note).font(.dhCaption).foregroundStyle(.secondary).lineLimit(2) }
+                if let note { Text(note).font(.dhCaption).foregroundStyle(Orion.muted).lineLimit(2) }
                 Spacer()
             }
             .padding(UIScale.s(12))
         }
+        .buttonStyle(OrionButtonStyle())
         .onReceive(clock) { tick = $0 }
         .alert("Use a private browser window", isPresented: Binding(get: { remindSignIn != nil }, set: { if !$0 { remindSignIn = nil } }),
                presenting: remindSignIn) { a in
@@ -77,19 +79,19 @@ struct AccountSettings: View {
                     .background(Capsule().fill(Color.secondary.opacity(0.15)))
                 Spacer()
                 Toggle("Show on deck", isOn: Binding(get: { a.shown }, set: { on in setShow(a, on) }))
-                    .toggleStyle(.switch)
+                    .toggleStyle(.switch).tint(Orion.barTop)
             }
             Text(a.home ?? "Reads status-line records (\(a.records.joined(separator: ", ")))")
-                .font(.dhMono).foregroundStyle(.secondary)
+                .font(.dhMono).foregroundStyle(Orion.muted)
             HStack(spacing: UIScale.s(6)) {
                 Circle().fill(color(state)).frame(width: UIScale.s(6), height: UIScale.s(6))
                 Text(poller.checking.contains(a.id) ? "Checking…" : Accounts.statusText(state)).font(.dhCallout)
-                if let who { Text("· \(who)").font(.dhCallout).foregroundStyle(.secondary) }
+                if let who { Text("· \(who)").font(.dhCallout).foregroundStyle(Orion.muted) }
                 if let dup {
                     Text("· same login as \(dup) — hidden on the deck").font(.dhCallout).foregroundStyle(Palette.red)
                 }
                 Spacer()
-                Text(checkedText(a.id)).font(.dhCaption).foregroundStyle(.secondary)
+                Text(checkedText(a.id)).font(.dhCaption).foregroundStyle(Orion.muted)
             }
             HStack(spacing: UIScale.s(8)) {
                 Button("Sign in") { remindSignIn = a }.disabled(!a.isLive)
@@ -100,8 +102,7 @@ struct AccountSettings: View {
             }
         }
         .padding(UIScale.s(10))
-        .background(RoundedRectangle(cornerRadius: UIScale.s(8), style: .continuous).fill(Color.secondary.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: UIScale.s(8), style: .continuous).strokeBorder(Color.secondary.opacity(0.12), lineWidth: 1))
+        .background(RaisedGlass(radius: UIScale.s(12)))
     }
 
     private func color(_ state: String?) -> Color {

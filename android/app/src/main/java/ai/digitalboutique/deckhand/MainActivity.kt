@@ -167,6 +167,7 @@ class MainActivity : Activity() {
             isHorizontalScrollBarEnabled = false
             webViewClient = DeckClient()
         }
+        web.addJavascriptInterface(Host(), "DeckhandHost")
         waiting = buildWaitingScreen()
         root.addView(web, FrameLayout.LayoutParams(MATCH, MATCH))
         root.addView(waiting, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -477,6 +478,18 @@ class MainActivity : Activity() {
             val c = insets.getInsets(WindowInsets.Type.displayCutout())
             v.setPadding(c.left, c.top, c.right, c.bottom)
             insets
+        }
+    }
+
+    /** The deck's light/dark switch, so the strip beside the camera cutout matches the page. */
+    private inner class Host {
+        @android.webkit.JavascriptInterface
+        fun setMode(mode: String) {
+            val color = android.graphics.Color.parseColor(if (mode == "light") "#E4EBF3" else "#060B14")
+            runOnUiThread {
+                root.setBackgroundColor(color)
+                web.setBackgroundColor(color)
+            }
         }
     }
 

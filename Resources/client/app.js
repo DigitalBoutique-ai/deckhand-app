@@ -105,6 +105,22 @@
     doc.getElementsByTagName('head')[0].appendChild(l);
   }
 
+  /* Dark (default) or light, remembered on this device. */
+  function setMode(mode) {
+    var light = mode === 'light';
+    doc.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    $('mode').setAttribute('aria-checked', light ? 'true' : 'false');
+    var meta = doc.querySelector('meta[name="theme-color"]');
+    if (meta) { meta.setAttribute('content', light ? '#e4ebf3' : '#060b14'); }
+    // The Android app paints the strip beside the camera cutout to match.
+    if (window.DeckhandHost) { window.DeckhandHost.setMode(light ? 'light' : 'dark'); }
+  }
+  function toggleMode() {
+    var next = doc.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    storeSet('dh_mode', next);
+    setMode(next);
+  }
+
   function query(name) {
     var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
     return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : null;
@@ -1523,6 +1539,9 @@
 
   function boot() {
     applyTheme();
+    setMode(storeGet('dh_mode'));
+    bindPress($('mode'), toggleMode);
+    $('mode').addEventListener('keydown', function (e) { if (e.keyCode === 13 || e.keyCode === 32) { e.preventDefault(); toggleMode(); } }, false);
     detectGlass();
     if (window.navigator.standalone) { setClass(root, 'standalone', true); }
     bindPress($('pairbtn'), doPair);

@@ -144,8 +144,8 @@ MIT. See [LICENSE](LICENSE). © 2026 Digital Boutique, LLC (INTLO Labs).
 ## Source & origin
 
 - **Repo:** https://github.com/DigitalBoutique-ai/deckhand-app (public, MIT). Published from a private working repo.
-- **Origin machine:** AIs-Mac-Studio (2). Also worked from: the INTLO Labs laptop.
+- **Origin machine:** private.
 - **Local path:** `~/Code/deckhand` (private working copy).
 - **Deploy:** none. Built locally with `scripts/build-app.sh` / `scripts/package.sh`; the Android app with Gradle.
-- **Local-only setup:** `~/Library/Application Support/Deckhand/` (config.json, devices.json), a code-signing identity named by `DECKHAND_SIGN_IDENTITY` (optional), Claude Code / Codex logins for usage meters.
-- **Updated:** 2026-12-13, Claude Code, AIs-Mac-Studio (2).
+- **Local-only setup:** private.
+- **Updated:** 2026-12-25, Claude Code, private.

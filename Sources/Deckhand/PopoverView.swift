@@ -24,10 +24,10 @@ struct PopoverView: View {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.amber)
                         VStack(alignment: .leading, spacing: UIScale.s(2)) {
                             Text("Your button setup has a problem").font(.dhCallout.weight(.semibold))
-                            Text(e).font(.dhCaption).foregroundStyle(.secondary)
+                            Text(e).font(.dhCaption).foregroundStyle(Orion.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                             Text("Fix it in the Button Editor or the config file. The deck keeps the last good setup until then.")
-                                .font(.dhCaption).foregroundStyle(.secondary)
+                                .font(.dhCaption).foregroundStyle(Orion.muted)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -41,6 +41,8 @@ struct PopoverView: View {
         }
         .frame(width: UIScale.s(340))
         .font(.dhBody)
+        .foregroundStyle(Orion.ink, Orion.muted, Orion.muted)
+        .background(OrionBackground())
         .controlSize(.large)
         .animation(.smooth(duration: 0.35), value: pairing.isOpen)
         .animation(.smooth(duration: 0.25), value: pairing.devices)
@@ -56,9 +58,10 @@ struct PopoverView: View {
                     Text(AppInfo.name).font(.system(size: UIScale.s(15), weight: .semibold))
                     BetaPill()
                 }
-                Text(AppInfo.tagline).font(.dhCaption).foregroundStyle(.secondary)
+                Text(AppInfo.tagline).font(.dhCaption).foregroundStyle(Orion.muted)
             }
             Spacer(minLength: 0)
+            ThemeSwitch()
         }
         .padding(.horizontal, UIScale.s(4))
         .padding(.bottom, UIScale.s(2))
@@ -75,16 +78,16 @@ struct PopoverView: View {
                 Text(running ? "Running" : "Stopped").font(.dhHeadline)
                 Spacer(minLength: UIScale.s(8))
                 Text(connectedText)
-                    .font(.dhCaption).foregroundStyle(engine.clientCount > 0 ? Palette.green : Color.secondary)
+                    .font(.dhCaption).foregroundStyle(engine.clientCount > 0 ? Palette.green : Orion.muted)
             }
             HStack(spacing: UIScale.s(6)) {
-                Image(systemName: "network").foregroundStyle(.secondary).frame(width: UIScale.s(16))
+                Image(systemName: "network").foregroundStyle(Orion.muted).frame(width: UIScale.s(16))
                 if let url = engine.primaryURL {
                     Text(verbatim: url).font(.dhMono).textSelection(.enabled)
                         .lineLimit(1).truncationMode(.middle)
                 } else {
                     Text("No network address. Join Wi-Fi or Ethernet to use the deck.")
-                        .font(.dhCallout).foregroundStyle(.secondary)
+                        .font(.dhCallout).foregroundStyle(Orion.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -97,8 +100,8 @@ struct PopoverView: View {
             }
             if let usb = adb.summary {
                 HStack(alignment: .firstTextBaseline, spacing: UIScale.s(6)) {
-                    Image(systemName: "cable.connector").foregroundStyle(.secondary).frame(width: UIScale.s(16))
-                    Text(usb).font(.dhCaption).foregroundStyle(.secondary)
+                    Image(systemName: "cable.connector").foregroundStyle(Orion.muted).frame(width: UIScale.s(16))
+                    Text(usb).font(.dhCaption).foregroundStyle(Orion.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -132,7 +135,7 @@ struct PopoverView: View {
                     TimelineView(.periodic(from: .now, by: 1)) { ctx in
                         let left = max(0, Int(closes.timeIntervalSince(ctx.date)))
                         Text(verbatim: "Closes in \(left / 60):\(String(format: "%02d", left % 60))")
-                            .font(.dhCaption).monospacedDigit().foregroundStyle(.secondary)
+                            .font(.dhCaption).monospacedDigit().foregroundStyle(Orion.muted)
                     }
                 }
             }
@@ -149,13 +152,13 @@ struct PopoverView: View {
                 .tracking(2)
                 .textSelection(.enabled)
             Text("Scan the code with the phone or tablet's camera, or open the address above on it and enter this PIN.")
-                .font(.dhCaption).foregroundStyle(.secondary)
+                .font(.dhCaption).foregroundStyle(Orion.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity)
         .padding(UIScale.s(10))
-        .glassPanel(radius: UIScale.s(12), tint: Palette.teal.opacity(0.08))
+        .glassPanel(radius: UIScale.s(12), tint: Palette.blue.opacity(0.08))
     }
 
     private func spaced(_ pin: String) -> String {
@@ -178,15 +181,14 @@ struct PopoverView: View {
                 }
                 .controlSize(.regular)
                 .glassButtonStyle(prominent: !pairing.isOpen)
-                .tint(pairing.isOpen ? nil : Palette.teal)
-            }
+                            }
             if pairing.devices.isEmpty {
                 VStack(spacing: UIScale.s(4)) {
                     Image(systemName: "ipad.and.iphone")
-                        .font(.system(size: UIScale.s(22), weight: .light)).foregroundStyle(.tertiary)
+                        .font(.system(size: UIScale.s(22), weight: .light)).foregroundStyle(Orion.muted)
                     Text("No devices yet").font(.dhCallout.weight(.semibold))
                     Text("Start pairing to add a phone or tablet.")
-                        .font(.dhCaption).foregroundStyle(.secondary)
+                        .font(.dhCaption).foregroundStyle(Orion.muted)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, UIScale.s(10))
@@ -212,10 +214,10 @@ struct PopoverView: View {
         return HStack(spacing: UIScale.s(8)) {
             Image(systemName: icon(for: d.name))
                 .font(.system(size: UIScale.s(13)))
-                .foregroundStyle(live ? Palette.teal : Color.secondary)
+                .foregroundStyle(live ? Palette.blue : Orion.muted)
                 .frame(width: UIScale.s(28), height: UIScale.s(28))
                 .background(RoundedRectangle(cornerRadius: UIScale.s(7), style: .continuous)
-                    .fill((live ? Palette.teal : Color.secondary).opacity(0.12)))
+                    .fill((live ? Palette.blue : Orion.muted).opacity(0.12)))
             VStack(alignment: .leading, spacing: UIScale.s(1)) {
                 if editingID == d.id {
                     TextField("Device name", text: $draftName)
@@ -231,7 +233,7 @@ struct PopoverView: View {
                 HStack(spacing: UIScale.s(4)) {
                     if live { Circle().fill(Palette.green).frame(width: UIScale.s(5), height: UIScale.s(5)) }
                     Text(subtitle(d)).font(.dhCaption)
-                        .foregroundStyle(live ? Palette.green : Color.secondary)
+                        .foregroundStyle(live ? Palette.green : Orion.muted)
                         .lineLimit(1)
                 }
             }
@@ -240,7 +242,7 @@ struct PopoverView: View {
                 Button("Cancel") { editingID = nil }
                     .controlSize(.regular).glassButtonStyle()
                 Button("Save") { commitRename(d.id) }
-                    .controlSize(.regular).glassButtonStyle(prominent: true).tint(Palette.teal)
+                    .controlSize(.regular).glassButtonStyle(prominent: true)
             } else {
                 Button { startRename(d) } label: { Image(systemName: "pencil") }
                     .controlSize(.regular).glassButtonStyle()
@@ -298,6 +300,7 @@ struct PopoverView: View {
                 Divider()
                 Button { NSWorkspace.shared.open(AppInfo.sourceURL) } label: { Label("Source code (MIT)", systemImage: "chevron.left.forwardslash.chevron.right") }
             } label: { Image(systemName: "ellipsis") }
+                .menuStyle(.button)
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .help("More")

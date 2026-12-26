@@ -8,6 +8,7 @@ struct DeckhandApp: App {
 
     init() {
         Self.handleCommandLine()
+        MainActor.assumeIsolated { Appearance.apply(light: Appearance.isLight) }
         MainActor.assumeIsolated { Engine.shared.start() }
         // DECKHAND_OPEN_SETTINGS=<tab> plus DECKHAND_SNAPSHOT=<png path>: show Settings on that tab
         // in a window and save a picture of it (for docs and the build board). No effect otherwise.
@@ -18,7 +19,10 @@ struct DeckhandApp: App {
 
     @MainActor static func snapshotSettings(to out: String) {
         let e = Engine.shared
-        let host = NSHostingView(rootView: SettingsView()
+        // DECKHAND_OPEN_SETTINGS=panel pictures the menu-bar panel instead.
+        let panel = ProcessInfo.processInfo.environment["DECKHAND_OPEN_SETTINGS"] == "panel"
+        let view = panel ? AnyView(PopoverView().environmentObject(e.pairing)) : AnyView(SettingsView())
+        let host = NSHostingView(rootView: view
             .environmentObject(e).environmentObject(e.settings).environmentObject(e.adb))
         let w = NSWindow(contentRect: NSRect(x: 200, y: 200, width: 10, height: 10),
                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
